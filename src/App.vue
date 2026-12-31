@@ -164,7 +164,7 @@ onMounted(() => { document.title = 'IVA Manager | Gestão operacional' })
     <aside class="sidebar">
       <a class="brand" href="#" @click.prevent="activeView = 'dashboard'">
         <img class="brand-mark" :src="ivaLogo" alt="Logo IVA" />
-        <span><strong>IVA MANAGER</strong><small>GESTÃO OPERACIONAL</small></span>
+        <span><strong>IVA SITES</strong><small>GESTÃO OPERACIONAL</small></span>
       </a>
       <div class="sidebar-label">WORKSPACE</div>
       <nav class="nav-menu">
@@ -175,7 +175,7 @@ onMounted(() => { document.title = 'IVA Manager | Gestão operacional' })
       </nav>
       <div class="sidebar-bottom">
         <div class="storage-note"><i class="bi bi-hdd"></i><span><strong>Armazenamento local</strong><small>Dados salvos neste navegador</small></span></div>
-        <div class="sidebar-version">IVA Manager <span>v0.1.0</span></div>
+        <div class="sidebar-version">IVA Gestão Interna <span>v0.1.0</span></div>
       </div>
     </aside>
 
@@ -270,7 +270,7 @@ onMounted(() => { document.title = 'IVA Manager | Gestão operacional' })
           </section>
         </template>
 
-        <footer class="app-footer"><span>IVA — Inovação que Vira Ação</span><span>Última atualização local: {{ lastUpdated }}</span></footer>
+        <footer class="app-footer"><span>IVA | Inovação que Vira Ação</span><span>Última atualização local: {{ lastUpdated }}</span></footer>
       </div>
     </main>
 
