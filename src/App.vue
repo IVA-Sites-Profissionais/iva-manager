@@ -266,7 +266,6 @@ onMounted(() => { document.title = 'IVA Manager | Gestão operacional' })
         <template v-if="activeView === 'dashboard'">
           <section class="page-heading">
             <div><div class="eyebrow">{{ todayLabel }}</div><h1>Visão geral</h1><p>Organize o trabalho. Preserve o foco. Faça a IVA avançar.</p></div>
-            <div class="heading-chip"><span class="status-dot"></span> Operação individual</div>
           </section>
 
           <section class="stats-grid">
