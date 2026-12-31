@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import ivaLogo from './favicon-borda.png'
 
 const STORAGE_KEY = 'iva-manager-v01'
 const activeView = ref('dashboard')
@@ -162,7 +163,7 @@ onMounted(() => { document.title = 'IVA Manager | Gestão operacional' })
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#" @click.prevent="activeView = 'dashboard'">
-        <span class="brand-mark">IVA</span>
+        <img class="brand-mark" :src="ivaLogo" alt="Logo IVA" />
         <span><strong>IVA MANAGER</strong><small>GESTÃO OPERACIONAL</small></span>
       </a>
       <div class="sidebar-label">WORKSPACE</div>
