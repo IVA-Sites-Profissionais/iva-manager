@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ivaLogo from './favicon-borda.png'
+import CustomSelect from './components/CustomSelect.vue'
 
 const STORAGE_KEY = 'iva-manager-v01'
 const SIDEBAR_STATE_KEY = 'iva-manager-sidebar'
@@ -223,6 +224,28 @@ function resetData() {
   data.value = structuredClone(initialData)
   notify('Dados iniciais restaurados.')
 }
+const projectFilterOptions = computed(() => [
+  { value: 'todos', label: 'Todos os projetos' },
+  ...data.value.projects.map(p => ({ value: p.id, label: p.name })),
+])
+const projectOptions = computed(() =>
+  data.value.projects.map(p => ({ value: p.id, label: p.name }))
+)
+const statusFilterOptions = [
+  { value: 'todas', label: 'Todos os status' },
+  { value: 'pendentes', label: 'Pendentes' },
+  { value: 'concluidas', label: 'Concluídas' },
+]
+const statusOptions = [
+  { value: 'pendente', label: 'Pendente' },
+  { value: 'concluida', label: 'Concluída' },
+]
+const priorityOptions = [
+  { value: 'P0', label: 'P0 · Crítica', dot: '#ff8799' },
+  { value: 'P1', label: 'P1 · Alta', dot: '#ffc46e' },
+  { value: 'P2', label: 'P2 · Normal', dot: '#80b9ff' },
+  { value: 'P3', label: 'P3 · Baixa', dot: '#a2adbd' },
+]
 const todayLabel = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(new Date())
 const lastUpdated = computed(() => new Date(data.value.updatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))
 onMounted(() => { document.title = 'IVA Manager | Gestão operacional' })
@@ -307,7 +330,7 @@ onMounted(() => { document.title = 'IVA Manager | Gestão operacional' })
         <template v-else-if="activeView === 'tasks'">
           <section class="page-heading"><div><div class="eyebrow">EXECUÇÃO</div><h1>Tarefas</h1><p>Um passo de cada vez. Priorize antes de adicionar mais trabalho.</p></div><button class="btn btn-primary" @click="openNewTask"><i class="bi bi-plus-lg me-1"></i> Nova tarefa</button></section>
           <section class="panel">
-            <div class="filters-row"><div class="search-box"><i class="bi bi-search"></i><input v-model="search" placeholder="Buscar tarefa..."></div><select v-model="projectFilter" class="form-select"><option value="todos">Todos os projetos</option><option v-for="project in data.projects" :key="project.id" :value="project.id">{{ project.name }}</option></select><select v-model="statusFilter" class="form-select"><option value="todas">Todos os status</option><option value="pendentes">Pendentes</option><option value="concluidas">Concluídas</option></select></div>
+            <div class="filters-row"><div class="search-box"><i class="bi bi-search"></i><input v-model="search" placeholder="Buscar tarefa..."></div><CustomSelect v-model="projectFilter" :options="projectFilterOptions" aria-label="Filtrar por projeto" /><CustomSelect v-model="statusFilter" :options="statusFilterOptions" aria-label="Filtrar por status" /></div>
             <div class="task-list full-list">
               <div v-for="task in filteredTasks" :key="task.id" class="task-row">
                 <button class="check-button" :class="{ checked: task.status === 'concluida' }" @click="toggleTask(task)"><i :class="task.status === 'concluida' ? 'bi bi-check-circle-fill' : 'bi bi-circle'"></i></button>
@@ -350,8 +373,8 @@ onMounted(() => { document.title = 'IVA Manager | Gestão operacional' })
       <form class="task-modal" @submit.prevent="saveTask">
         <div class="modal-heading"><div><div class="eyebrow">GESTÃO DE TAREFAS</div><h2>{{ editingTaskId ? 'Editar tarefa' : 'Nova tarefa' }}</h2></div><button type="button" class="close-button" @click="showTaskForm = false"><i class="bi bi-x-lg"></i></button></div>
         <label class="form-label">Nome da tarefa *</label><input v-model="taskForm.title" class="form-control" required maxlength="140" placeholder="Ex.: Revisar apresentação comercial">
-        <div class="form-two-col"><div><label class="form-label">Projeto</label><select v-model="taskForm.projectId" class="form-select"><option v-for="project in data.projects" :key="project.id" :value="project.id">{{ project.name }}</option></select></div><div><label class="form-label">Prioridade</label><select v-model="taskForm.priority" class="form-select"><option value="P0">P0 · Crítica</option><option value="P1">P1 · Alta</option><option value="P2">P2 · Normal</option><option value="P3">P3 · Baixa</option></select></div></div>
-        <div class="form-two-col"><div><label class="form-label">Status</label><select v-model="taskForm.status" class="form-select"><option value="pendente">Pendente</option><option value="concluida">Concluída</option></select></div><div><label class="form-label">Data (opcional)</label><input v-model="taskForm.dueDate" type="date" class="form-control"></div></div>
+        <div class="form-two-col"><div><label class="form-label">Projeto</label><CustomSelect v-model="taskForm.projectId" :options="projectOptions" aria-label="Projeto" /></div><div><label class="form-label">Prioridade</label><CustomSelect v-model="taskForm.priority" :options="priorityOptions" aria-label="Prioridade" /></div></div>
+        <div class="form-two-col"><div><label class="form-label">Status</label><CustomSelect v-model="taskForm.status" :options="statusOptions" aria-label="Status" /></div><div><label class="form-label">Data (opcional)</label><input v-model="taskForm.dueDate" type="date" class="form-control"></div></div>
         <label class="form-label">Observações</label><textarea v-model="taskForm.notes" class="form-control" rows="3" placeholder="Detalhes, contexto ou próximos passos..."></textarea>
         <div class="modal-actions"><button type="button" class="btn btn-outline-secondary" @click="showTaskForm = false">Cancelar</button><button type="submit" class="btn btn-primary">{{ editingTaskId ? 'Salvar alterações' : 'Adicionar tarefa' }}</button></div>
       </form>
