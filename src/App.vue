@@ -1,8 +1,77 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ivaLogo from './favicon-borda.png'
 
 const STORAGE_KEY = 'iva-manager-v01'
+const SIDEBAR_STATE_KEY = 'iva-manager-sidebar'
+const SIDEBAR_DEFAULT = 248
+const SIDEBAR_MIN = 200
+const SIDEBAR_MAX = 380
+const SIDEBAR_COLLAPSED = 68
+const SIDEBAR_SNAP_COLLAPSE = 140
+
+function loadSidebarState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SIDEBAR_STATE_KEY) || '{}')
+    const width = Number(saved.width)
+    return {
+      collapsed: Boolean(saved.collapsed),
+      width: Number.isFinite(width) ? Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, width)) : SIDEBAR_DEFAULT,
+    }
+  } catch {
+    return { collapsed: false, width: SIDEBAR_DEFAULT }
+  }
+}
+
+const initialSidebar = loadSidebarState()
+const sidebarCollapsed = ref(initialSidebar.collapsed)
+const sidebarWidth = ref(initialSidebar.width)
+const isResizingSidebar = ref(false)
+const currentSidebarWidth = computed(() => (sidebarCollapsed.value ? SIDEBAR_COLLAPSED : sidebarWidth.value))
+
+watch([sidebarCollapsed, sidebarWidth], ([collapsed, width]) => {
+  try {
+    localStorage.setItem(SIDEBAR_STATE_KEY, JSON.stringify({ collapsed, width }))
+  } catch { /* ignore storage quota errors */ }
+})
+
+function toggleSidebar() {
+  sidebarCollapsed.value = !sidebarCollapsed.value
+}
+function resetSidebarWidth() {
+  sidebarCollapsed.value = false
+  sidebarWidth.value = SIDEBAR_DEFAULT
+}
+function onSidebarResizeMove(event) {
+  if (!isResizingSidebar.value) return
+  const x = event.clientX
+  if (x < SIDEBAR_SNAP_COLLAPSE) {
+    sidebarCollapsed.value = true
+  } else {
+    sidebarCollapsed.value = false
+    sidebarWidth.value = Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, Math.round(x)))
+  }
+}
+function stopSidebarResize() {
+  if (!isResizingSidebar.value) return
+  isResizingSidebar.value = false
+  document.body.style.cursor = ''
+  document.body.style.userSelect = ''
+  window.removeEventListener('pointermove', onSidebarResizeMove)
+  window.removeEventListener('pointerup', stopSidebarResize)
+  window.removeEventListener('pointercancel', stopSidebarResize)
+}
+function startSidebarResize(event) {
+  if (window.innerWidth <= 760) return
+  event.preventDefault()
+  isResizingSidebar.value = true
+  document.body.style.cursor = 'col-resize'
+  document.body.style.userSelect = 'none'
+  window.addEventListener('pointermove', onSidebarResizeMove)
+  window.addEventListener('pointerup', stopSidebarResize)
+  window.addEventListener('pointercancel', stopSidebarResize)
+}
+onBeforeUnmount(stopSidebarResize)
 const activeView = ref('dashboard')
 const search = ref('')
 const projectFilter = ref('todos')
@@ -160,21 +229,25 @@ onMounted(() => { document.title = 'IVA Manager | Gestão operacional' })
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'sidebar-collapsed': sidebarCollapsed, 'is-resizing': isResizingSidebar }" :style="{ '--sidebar-w': `${currentSidebarWidth}px` }">
     <aside class="sidebar">
-      <a class="brand" href="#" @click.prevent="activeView = 'dashboard'">
+      <button type="button" class="sidebar-toggle" :aria-label="sidebarCollapsed ? 'Expandir menu' : 'Recolher menu'" :title="sidebarCollapsed ? 'Expandir menu' : 'Recolher menu'" @pointerdown.stop @click="toggleSidebar">
+        <i :class="sidebarCollapsed ? 'bi bi-chevron-right' : 'bi bi-chevron-left'"></i>
+      </button>
+      <div class="sidebar-resizer" role="separator" aria-orientation="vertical" title="Arraste para ajustar a largura (duplo clique restaura)" @pointerdown="startSidebarResize" @dblclick="resetSidebarWidth"></div>
+      <a class="brand" href="#" title="IVA Sites" @click.prevent="activeView = 'dashboard'">
         <img class="brand-mark" :src="ivaLogo" alt="Logo IVA" />
-        <span><strong>IVA SITES</strong><small>GESTÃO OPERACIONAL</small></span>
+        <span class="brand-text"><strong>IVA SITES</strong><small>GESTÃO OPERACIONAL</small></span>
       </a>
       <div class="sidebar-label">WORKSPACE</div>
       <nav class="nav-menu">
-        <button :class="{ active: activeView === 'dashboard' }" @click="activeView = 'dashboard'"><i class="bi bi-grid-1x2"></i> Visão geral</button>
-        <button :class="{ active: activeView === 'tasks' }" @click="activeView = 'tasks'"><i class="bi bi-check2-square"></i> Tarefas <span class="nav-count">{{ pendingTasks.length }}</span></button>
-        <button :class="{ active: activeView === 'projects' }" @click="activeView = 'projects'"><i class="bi bi-kanban"></i> Projetos</button>
-        <button :class="{ active: activeView === 'week' }" @click="activeView = 'week'"><i class="bi bi-calendar3"></i> Planejamento semanal</button>
+        <button :class="{ active: activeView === 'dashboard' }" title="Visão geral" @click="activeView = 'dashboard'"><i class="bi bi-grid-1x2"></i><span class="nav-label">Visão geral</span></button>
+        <button :class="{ active: activeView === 'tasks' }" title="Tarefas" @click="activeView = 'tasks'"><i class="bi bi-check2-square"></i><span class="nav-label">Tarefas</span><span class="nav-count">{{ pendingTasks.length }}</span></button>
+        <button :class="{ active: activeView === 'projects' }" title="Projetos" @click="activeView = 'projects'"><i class="bi bi-kanban"></i><span class="nav-label">Projetos</span></button>
+        <button :class="{ active: activeView === 'week' }" title="Planejamento semanal" @click="activeView = 'week'"><i class="bi bi-calendar3"></i><span class="nav-label">Planejamento semanal</span></button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="storage-note"><i class="bi bi-hdd"></i><span><strong>Armazenamento local</strong><small>Dados salvos neste navegador</small></span></div>
+        <div class="storage-note" title="Armazenamento local — Dados salvos neste navegador"><i class="bi bi-hdd"></i><span class="storage-text"><strong>Armazenamento local</strong><small>Dados salvos neste navegador</small></span></div>
         <div class="sidebar-version">IVA Gestão Interna <span>v0.1.0</span></div>
       </div>
     </aside>
